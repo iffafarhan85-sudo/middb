@@ -1,6 +1,6 @@
 using System;
-using System.Windows.Forms;
 using System.Drawing;
+using System.Windows.Forms;
 using middb26_2025ga32.Models;
 using middb26_2025ga32.Repositories;
 
@@ -8,54 +8,83 @@ namespace middb26_2025ga32.Forms
 {
     public class StudentEditForm : BaseForm
     {
-        private TextBox txtId, txtFirst, txtLast, txtContact, txtEmail, txtReg, txtStatus;
-        private Button btnSave, btnCancel;
+        private TextBox txtId, txtFirst, txtLast, txtContact, txtEmail, txtStatus;
+        private TextBox txtReg;
+        private RoundButton btnSave, btnCancel;
         private StudentRepository repo = new StudentRepository();
         private int? editingId;
+
+        // Beige color used across buttons
+        private static readonly Color BeigeBtn    = Color.FromArgb(210, 190, 140);
+        private static readonly Color BeigeBtnTxt = Color.FromArgb(3, 12, 28);
 
         public StudentEditForm(int? id = null)
         {
             editingId = id;
-            Width = 450; Height = 420; Text = id == null ? "Add Student" : "Edit Student";
+            Width = 480; Height = 500;
+            Text = id == null ? "Add Student" : "Edit Student";
 
-            var header = new Panel { Dock = DockStyle.Top, Height = 56, BackColor = Color.FromArgb(6,35,20) };
-            var hLbl = new Label { Text = Text, ForeColor = Color.WhiteSmoke, Font = new System.Drawing.Font("Segoe UI", 12F, System.Drawing.FontStyle.Bold), Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, Padding = new Padding(12,0,0,0) };
-            var hPic = new PictureBox { Size = new Size(40, 40), Location = new Point(8,8), SizeMode = PictureBoxSizeMode.StretchImage, Image = SystemIcons.Application.ToBitmap() };
-            header.Controls.Add(hLbl); header.Controls.Add(hPic); Controls.Add(header);
+            int lx = 20, fx = 170, fw = 260, y = 82, gap = 44;
 
-            var lblId = new Label { Left = 10, Top = 10, Text = "Id" };
-            txtId = new TextBox { Left = 120, Top = 10, Width = 200 };
-            var lblFirst = new Label { Left = 10, Top = 40, Text = "First Name" };
-            txtFirst = new TextBox { Left = 120, Top = 40, Width = 200 };
-            var lblLast = new Label { Left = 10, Top = 70, Text = "Last Name" };
-            txtLast = new TextBox { Left = 120, Top = 70, Width = 200 };
-            var lblContact = new Label { Left = 10, Top = 100, Text = "Contact" };
-            txtContact = new TextBox { Left = 120, Top = 100, Width = 200 };
-            var lblEmail = new Label { Left = 10, Top = 130, Text = "Email" };
-            txtEmail = new TextBox { Left = 120, Top = 130, Width = 200 };
-            var lblReg = new Label { Left = 10, Top = 160, Text = "Registration Number" };
-            txtReg = new TextBox { Left = 120, Top = 160, Width = 200 };
-            var lblStatus = new Label { Left = 10, Top = 190, Text = "Status" };
-            txtStatus = new TextBox { Left = 120, Top = 190, Width = 200 };
+            txtId      = AddRow("ID:",               lx, fx, fw, y); y += gap;
+            txtFirst   = AddRow("First Name:",       lx, fx, fw, y); y += gap;
+            txtLast    = AddRow("Last Name:",        lx, fx, fw, y); y += gap;
+            txtContact = AddRow("Contact:",          lx, fx, fw, y); y += gap;
+            txtEmail   = AddRow("Email:",            lx, fx, fw, y); y += gap;
+            txtReg     = AddRow("Registration No:", lx, fx, fw, y); y += gap;
+            txtStatus  = AddRow("Status:",          lx, fx, fw, y); y += gap + 6;
 
-            btnSave = new Button { Left = 120, Top = 300, Text = "Save", Width = 100 };
-            btnCancel = new Button { Left = 240, Top = 300, Text = "Cancel", Width = 100 };
+            // Restrict Registration No to digits only, no length cap (supports 4+ digits)
+            txtReg.KeyPress += (s, e) =>
+            {
+                if (!char.IsDigit(e.KeyChar) && e.KeyChar != (char)Keys.Back)
+                    e.Handled = true;
+            };
+            txtReg.MaxLength = 10; // allow up to 10-digit reg numbers
 
-            btnSave.Click += BtnSave_Click;
-            btnCancel.Click += (s, e) => DialogResult = DialogResult.Cancel;
+            // Save button stays dark green (as requested)
+            btnSave = new RoundButton { Text = "✔  Save", Left = fx, Top = y, Width = 120, Height = 40 };
+            btnSave.BackColor = Color.FromArgb(6, 35, 20);
+            btnSave.ForeColor = Color.WhiteSmoke;
+            btnSave.FlatStyle = FlatStyle.Flat;
+            btnSave.FlatAppearance.BorderSize = 0;
+            btnSave.Font   = new Font("Segoe UI", 9.5F, FontStyle.Bold);
+            btnSave.Cursor = Cursors.Hand;
 
-            Controls.AddRange(new Control[] { lblId, txtId, lblFirst, txtFirst, lblLast, txtLast, lblContact, txtContact, lblEmail, txtEmail, lblReg, txtReg, lblStatus, txtStatus, btnSave, btnCancel });
+            // Cancel button in beige
+            btnCancel = new RoundButton { Text = "✕  Cancel", Left = fx + 130, Top = y, Width = 120, Height = 40 };
+            ApplyBeigeStyle(btnCancel);
 
-            // Style
-            StyleButton(btnSave);
-            StyleButton(btnCancel);
+            btnSave.Click   += BtnSave_Click;
+            btnCancel.Click += (s, e) => { DialogResult = DialogResult.Cancel; Close(); };
 
-            // Set form colors consistent with BaseForm
-            this.BackColor = Color.FromArgb(10,25,45);
-            this.ForeColor = Color.FromArgb(245,245,220);
+            Controls.Add(btnSave);
+            Controls.Add(btnCancel);
 
-            if (id != null)
-                LoadStudent(id.Value);
+            if (id.HasValue) LoadStudent(id.Value);
+        }
+
+        private void ApplyBeigeStyle(RoundButton btn)
+        {
+            btn.BackColor = BeigeBtn;
+            btn.ForeColor = BeigeBtnTxt;
+            btn.FlatStyle = FlatStyle.Flat;
+            btn.FlatAppearance.BorderSize = 0;
+            btn.Font   = new Font("Segoe UI", 9.5F, FontStyle.Bold);
+            btn.Cursor = Cursors.Hand;
+        }
+
+        private TextBox AddRow(string label, int lx, int fx, int fw, int y)
+        {
+            Controls.Add(new Label
+            {
+                Text = label, Left = lx, Top = y + 4,
+                Width = 140, ForeColor = HighContrastText,
+                Font = new Font("Segoe UI", 9F)
+            });
+            var tb = new TextBox { Left = fx, Top = y, Width = fw };
+            Controls.Add(tb);
+            return tb;
         }
 
         private void LoadStudent(int id)
@@ -63,34 +92,67 @@ namespace middb26_2025ga32.Forms
             try
             {
                 var s = repo.GetById(id);
-                if (s == null) { MessageBox.Show("Student not found", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error); DialogResult = DialogResult.Cancel; return; }
-                txtId.Text = s.Id.ToString(); txtId.Enabled = false;
-                txtFirst.Text = s.FirstName; txtLast.Text = s.LastName; txtContact.Text = s.Contact; txtEmail.Text = s.Email; txtReg.Text = s.RegistrationNumber.ToString(); txtStatus.Text = s.Status;
+                if (s == null)
+                {
+                    MessageBox.Show("Student not found.", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    DialogResult = DialogResult.Cancel;
+                    return;
+                }
+                txtId.Text      = s.Id.ToString();
+                txtId.Enabled   = false;
+                txtFirst.Text   = s.FirstName;
+                txtLast.Text    = s.LastName;
+                txtContact.Text = s.Contact;
+                txtEmail.Text   = s.Email;
+                txtReg.Text     = s.RegistrationNumber.ToString();
+                txtStatus.Text  = s.Status;
             }
-            catch (Exception ex) { MessageBox.Show(ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error); }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
         }
 
         private void BtnSave_Click(object sender, EventArgs e)
         {
+            // Validate required fields
+            if (string.IsNullOrWhiteSpace(txtFirst.Text))
+            {
+                MessageBox.Show("First Name is required.", "Validation", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                txtFirst.Focus();
+                return;
+            }
+            if (!int.TryParse(txtId.Text.Trim(), out int sid))
+            {
+                MessageBox.Show("ID must be a valid number.", "Validation", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                txtId.Focus();
+                return;
+            }
+            if (!int.TryParse(txtReg.Text.Trim(), out int regNum))
+            {
+                MessageBox.Show("Registration Number must be a valid number.", "Validation", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                txtReg.Focus();
+                return;
+            }
+
             try
             {
                 var s = new Student
                 {
-                    Id = int.Parse(txtId.Text),
-                    FirstName = txtFirst.Text,
-                    LastName = txtLast.Text,
-                    Contact = txtContact.Text,
-                    Email = txtEmail.Text,
-                    RegistrationNumber = int.TryParse(txtReg.Text, out var rn) ? rn : 0,
-                    Status = txtStatus.Text
+                    Id                 = sid,
+                    FirstName          = txtFirst.Text.Trim(),
+                    LastName           = txtLast.Text.Trim(),
+                    Contact            = txtContact.Text.Trim(),
+                    Email              = txtEmail.Text.Trim(),
+                    RegistrationNumber = regNum,
+                    Status             = txtStatus.Text.Trim()
                 };
 
-                if (editingId == null)
-                    repo.Insert(s);
-                else
-                    repo.Update(s);
+                if (editingId == null) repo.Insert(s);
+                else                   repo.Update(s);
 
                 DialogResult = DialogResult.OK;
+                Close();
             }
             catch (Exception ex)
             {

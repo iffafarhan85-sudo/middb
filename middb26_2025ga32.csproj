@@ -102,7 +102,43 @@
     <Compile Include="Form1.Designer.cs">
       <DependentUpon>Form1.cs</DependentUpon>
     </Compile>
+    <Compile Include="Forms\AssessmentComponentEditForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\AssessmentComponentForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\AssessmentEditForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\AssessmentForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Include="Forms\BaseForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\CloEditForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\CloForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\EvaluationForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\ReportForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\RubricEditForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\RubricForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\RubricLevelEditForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\RubricLevelForm.cs">
       <SubType>Form</SubType>
     </Compile>
     <Compile Include="Forms\StudentEditForm.cs">
@@ -111,11 +147,21 @@
     <Compile Include="Forms\StudentsForm.cs">
       <SubType>Form</SubType>
     </Compile>
+    <Compile Include="Models\Assessment.cs" />
+    <Compile Include="Models\AssessmentComponent.cs" />
     <Compile Include="Models\Clo.cs" />
+    <Compile Include="Models\Rubric.cs" />
+    <Compile Include="Models\RubricLevel.cs" />
     <Compile Include="Models\Student.cs" />
+    <Compile Include="Models\StudentEvaluation.cs" />
     <Compile Include="Program.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
+    <Compile Include="Repositories\AssessmentComponentRepository.cs" />
+    <Compile Include="Repositories\AssessmentRepository.cs" />
     <Compile Include="Repositories\CloRepository.cs" />
+    <Compile Include="Repositories\RubricLevelRepository.cs" />
+    <Compile Include="Repositories\RubricRepository.cs" />
+    <Compile Include="Repositories\StudentEvaluationRepository.cs" />
     <Compile Include="Repositories\StudentRepository.cs" />
     <EmbeddedResource Include="Properties\Resources.resx">
       <Generator>ResXFileCodeGenerator</Generator>

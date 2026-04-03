@@ -2,115 +2,107 @@
 using System;
 using System.Data;
 using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace middb26_2025ga32
 {
     public class DatabaseHelper
     {
-        private String serverName = "127.0.0.1";
-        private String port = "3306";
-        private String databaseName = "middb26_2025ga32";
-        private String databaseUser = "root";
-        private String databasePassword = "123456";
+        private string serverName    = "127.0.0.1";
+        private string port          = "3306";
+        private string databaseName  = "middb26_2025ga32";
+        private string databaseUser  = "root";
+        private string databasePassword = "123456";
+
         private DatabaseHelper() { }
         private static DatabaseHelper _instance;
         public static DatabaseHelper Instance
         {
-            get
-            {
-                if (_instance == null)
-                    _instance = new DatabaseHelper();
-                return _instance;
-            }
+            get { if (_instance == null) _instance = new DatabaseHelper(); return _instance; }
         }
+
         public MySqlConnection getConnection()
         {
-            // Build incrementally so any exception in setters is caught and reported
-            var builder = new MySqlConnectionStringBuilder();
-            try
+            var builder = new MySqlConnectionStringBuilder
             {
-                builder.Server = serverName;
-                builder.Port = Convert.ToUInt32(port);
-                builder.UserID = databaseUser;
-                builder.Password = databasePassword;
-                builder.Database = databaseName;
-                builder.SslMode = MySqlSslMode.Required;
-            }
-            catch (Exception ex)
-            {
-                // Wrap to provide clearer context when connection-string construction fails
-                throw new InvalidOperationException("Failed building MySQL connection string.", ex);
-            }
-
-            var connection = new MySqlConnection(builder.ConnectionString);
-            connection.Open();
-            return connection;
+                Server   = serverName,
+                Port     = Convert.ToUInt32(port),
+                UserID   = databaseUser,
+                Password = databasePassword,
+                Database = databaseName,
+                SslMode  = MySqlSslMode.Required
+            };
+            var conn = new MySqlConnection(builder.ConnectionString);
+            conn.Open();
+            return conn;
         }
 
         public MySqlDataReader getData(string query, params MySqlParameter[] parameters)
         {
-            // Caller is responsible for disposing the reader. Closing the reader will close the connection.
             var connection = getConnection();
-            var command = new MySqlCommand(query, connection);
-
-            if (parameters != null && parameters.Length > 0)
-                command.Parameters.AddRange(parameters);
-
+            var command    = new MySqlCommand(query, connection);
+            if (parameters?.Length > 0) command.Parameters.AddRange(parameters);
             try
             {
                 return command.ExecuteReader(CommandBehavior.CloseConnection);
             }
             catch (MySqlException mex)
             {
-                var paramDetails = (parameters == null || parameters.Length == 0)
-                    ? "none"
-                    : string.Join(", ", parameters.Select(p => $"{p.ParameterName}={FormatParamValue(p.Value)}"));
-
-                var detailed = $"MySQL error: {mex.Message}\nQuery: {command.CommandText}\nParameters: {paramDetails}";
                 connection.Dispose();
-                throw new InvalidOperationException(detailed, mex);
+                // Build a message that shows BOTH the MySQL error AND the query so the user
+                // can immediately see what went wrong without needing a debugger.
+                throw new InvalidOperationException(BuildMessage(mex, command.CommandText, parameters), mex);
             }
         }
 
         public int Update(string query, params MySqlParameter[] parameters)
         {
             using (var connection = getConnection())
-            using (var command = new MySqlCommand(query, connection))
+            using (var command    = new MySqlCommand(query, connection))
             {
-                if (parameters != null && parameters.Length > 0)
-                    command.Parameters.AddRange(parameters);
-
+                if (parameters?.Length > 0) command.Parameters.AddRange(parameters);
                 try
                 {
                     return command.ExecuteNonQuery();
                 }
                 catch (MySqlException mex)
                 {
-                    // Build a concise parameters string for diagnostics
-                    var paramDetails = (parameters == null || parameters.Length == 0)
-                        ? "none"
-                        : string.Join(", ", parameters.Select(p => $"{p.ParameterName}={FormatParamValue(p.Value)}"));
-
-                    var detailed = $"MySQL error: {mex.Message}\nQuery: {command.CommandText}\nParameters: {paramDetails}";
-                    throw new InvalidOperationException(detailed, mex);
+                    throw new InvalidOperationException(BuildMessage(mex, command.CommandText, parameters), mex);
                 }
             }
         }
 
-        // Local helper to keep param formatting tidy
-        private static string FormatParamValue(object v)
+        // Produces a human-readable error that includes the MySQL message, the failing query,
+        // and the parameter values — shown directly in the MessageBox so no debugger is needed.
+        private static string BuildMessage(MySqlException mex, string sql, MySqlParameter[] parameters)
         {
-            if (v == null || v == DBNull.Value)
-                return "NULL";
+            var paramStr = (parameters == null || parameters.Length == 0)
+                ? "none"
+                : string.Join(", ", parameters.Select(p => $"{p.ParameterName}={Fmt(p.Value)}"));
 
-            if (v is string s)
-                return $"\"{s}\"";
+            // Friendly top-line based on MySQL error number
+            string friendly;
+            switch (mex.Number)
+            {
+                case 1045: friendly = "Access denied — check DB username/password."; break;
+                case 1049: friendly = "Unknown database — check database name."; break;
+                case 1054: friendly = "Unknown column — check column names match the schema."; break;
+                case 1062: friendly = "Duplicate entry — a record with this ID already exists."; break;
+                case 1064: friendly = "SQL syntax error — check the query."; break;
+                case 1146: friendly = "Table does not exist — run the DB setup script first."; break;
+                case 1215: friendly = "Foreign key constraint failed — referenced record does not exist."; break;
+                case 1451: friendly = "Cannot delete — other records depend on this row."; break;
+                case 1452: friendly = "Foreign key violation — the referenced ID does not exist in the parent table."; break;
+                default:   friendly = $"MySQL error #{mex.Number}."; break;
+            }
 
-            if (v is DateTime dt)
-                return dt.ToString("o"); // ISO 8601
+            return $"{friendly}\n\nDetail: {mex.Message}\n\nQuery: {sql}\nParams: {paramStr}";
+        }
 
+        private static string Fmt(object v)
+        {
+            if (v == null || v == DBNull.Value) return "NULL";
+            if (v is string s) return $"\"{s}\"";
+            if (v is DateTime dt) return dt.ToString("yyyy-MM-dd HH:mm:ss");
             return v.ToString();
         }
     }
